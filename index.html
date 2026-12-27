@@ -145,6 +145,7 @@
     </div>
     <div class="hud-left">
       <div class="coin-pill sm"><i class="coin-ico"></i><b id="hud-coins">0</b><small>/<span id="hud-total">0</span></small></div>
+      <button class="icon-btn" id="hud-full" title="ملء الشاشة">⛶</button>
       <button class="icon-btn" id="hud-sound" title="الصوت">🔊</button>
       <button class="icon-btn" id="hud-pause" title="إيقاف مؤقت">⏸</button>
     </div>
@@ -153,16 +154,26 @@
   <div class="rotate-hint">📱↻ أدر الجهاز أفقياً لتجربة أفضل</div>
 
   <!-- Touch controls (dir=ltr so positions are physical) -->
+  <div id="tap-start" class="tap-start" role="button" tabindex="0" aria-label="اضغط للبدء">
+    <div class="tap-inner">
+      <h1 class="logo"><span class="l1">باركور</span><span class="l2">ياسين</span></h1>
+      <p class="tap-cta">👆 اضغط في أي مكان للبدء</p>
+      <small>🔊 شغّل الصوت لتسمع الموسيقى</small>
+    </div>
+  </div>
+
   <div id="touch" dir="ltr">
-    <div class="pad-left">
-      <button class="tbtn" data-act="left">◀</button>
-      <button class="tbtn" data-act="right">▶</button>
+    <div class="pad-left" id="pad-move">
+      <button class="tbtn" data-act="left" aria-label="يسار">◀<em>يسار</em></button>
+      <button class="tbtn" data-act="right" aria-label="يمين">▶<em>يمين</em></button>
     </div>
     <div class="pad-right">
-      <button class="tbtn sm" data-act="sprint">⚡</button>
-      <button class="tbtn sm" data-act="interact" id="btn-interact">E</button>
-      <button class="tbtn" data-act="slide">⤓</button>
-      <button class="tbtn big" data-act="jump">⤒</button>
+      <div class="pad-col">
+        <button class="tbtn sm" data-act="interact" id="btn-interact" aria-label="ركوب">🛹<em>ركوب</em></button>
+        <button class="tbtn sm" data-act="sprint" aria-label="سرعة">⚡<em>سرعة</em></button>
+      </div>
+      <button class="tbtn" data-act="slide" aria-label="انزلاق">⤓<em>انزلاق</em></button>
+      <button class="tbtn big" data-act="jump" aria-label="قفز">⤒<em>قفز</em></button>
     </div>
   </div>
 

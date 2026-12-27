@@ -404,3 +404,92 @@ body.in-game.touch #touch {
 }
 
 .saved-coins { color: var(--gold) !important; font-weight: 700; }
+
+/* =========================================================
+   Device sizing — phone / tablet / PC
+   (body gets .dev-phone / .dev-tablet / .dev-pc and .touch)
+   ========================================================= */
+html, body { height: 100%; height: 100dvh; overscroll-behavior: none; -webkit-touch-callout: none; }
+#game { height: 100dvh; }
+
+/* Touch buttons: sized from the screen, with an Arabic label under each icon */
+.tbtn {
+  --s: clamp(58px, 11vmin, 92px);
+  width: var(--s); height: var(--s); font-size: calc(var(--s) * 0.38);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+  backdrop-filter: blur(2px); transition: transform 0.06s, background 0.06s;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+.tbtn em { font-style: normal; font-size: calc(var(--s) * 0.15); font-weight: 700; margin-top: 3px; opacity: 0.9; font-family: var(--font); }
+.tbtn.big { --s: clamp(74px, 14vmin, 116px); width: var(--s); height: var(--s); font-size: calc(var(--s) * 0.38); }
+.tbtn.sm { --s: clamp(46px, 8.5vmin, 70px); width: var(--s); height: var(--s); font-size: calc(var(--s) * 0.36); margin-bottom: 0; }
+.tbtn.sm em { font-size: calc(var(--s) * 0.17); }
+.pad-col { display: flex; flex-direction: column; gap: 10px; align-self: flex-end; margin-bottom: 6px; }
+body.in-game.touch #touch {
+  padding-left: max(18px, env(safe-area-inset-left));
+  padding-right: max(18px, env(safe-area-inset-right));
+  z-index: 5;
+}
+#touch .pad-left { gap: clamp(10px, 2.5vmin, 22px); }
+#touch .pad-right { gap: clamp(8px, 2vmin, 16px); }
+#hud-full { display: none; }
+body.touch #hud-full { display: inline-flex; }
+
+/* PC with mouse/keyboard: buttons hidden unless turned on in Settings */
+body.dev-pc .tbtn { --s: 76px; }
+body.dev-pc .tbtn.big { --s: 96px; }
+body.dev-pc .tbtn.sm { --s: 58px; }
+
+/* Phone in portrait: buttons in the bottom strip, smaller HUD */
+@media (orientation: portrait) {
+  body.in-game.touch #touch { padding-bottom: max(26px, env(safe-area-inset-bottom)); }
+  .tbtn { --s: clamp(58px, 17vw, 80px); }
+  .tbtn.big { --s: clamp(72px, 21vw, 100px); }
+  .tbtn.sm { --s: clamp(44px, 12.5vw, 60px); }
+  body.in-game #hud { flex-wrap: wrap; gap: 6px; padding-left: 8px; padding-right: 8px; }
+  body.in-game #hud .hud-mid { order: 3; flex-basis: 100%; max-width: none; padding-top: 0; }
+  .hud-ch { padding: 4px 10px; } .hud-ch b { font-size: 15px; }
+  .icon-btn { width: 38px; height: 38px; font-size: 17px; }
+  .rotate-hint { font-size: 12px !important; top: auto !important; bottom: 150px; opacity: 0.85; }
+}
+
+/* Landscape phone: keep everything clear of the screen edges */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.in-game #hud { padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+  .hud-ch b { font-size: 15px; } .hud-ch small { font-size: 11px; }
+  .icon-btn { width: 38px; height: 38px; font-size: 17px; }
+  body.in-game.touch #touch { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}
+
+/* Tablet: bigger touch targets, comfortable menus */
+body.dev-tablet .tbtn { --s: clamp(72px, 10vmin, 96px); }
+body.dev-tablet .tbtn.big { --s: clamp(92px, 13vmin, 124px); }
+body.dev-tablet .tbtn.sm { --s: clamp(56px, 8vmin, 74px); }
+
+/* Big PC monitors: scale the menu screens up a little */
+@media (min-width: 1700px) and (min-height: 950px) {
+  .screen:not(#scr-game) { zoom: 1.2; }
+  .overlay .modal { zoom: 1.15; }
+  #hud { zoom: 1.15; }
+}
+@media (min-width: 2400px) and (min-height: 1300px) {
+  .screen:not(#scr-game) { zoom: 1.5; }
+  .overlay .modal { zoom: 1.4; }
+  #hud { zoom: 1.4; }
+}
+
+/* ---------------- Tap to start (unlocks music) ---------------- */
+.tap-start {
+  position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 40%, rgba(22, 38, 74, 0.55), rgba(5, 10, 25, 0.88)); cursor: pointer;
+}
+.tap-start.show { display: flex; animation: fadeIn 0.3s; }
+.tap-start.gone { opacity: 0; transition: opacity 0.45s; pointer-events: none; }
+.tap-inner { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px; }
+.tap-cta {
+  margin: 8px 0 0; font-size: clamp(20px, 4.5vmin, 32px); font-weight: 900; color: #fff;
+  background: var(--red); padding: 10px 28px; border-radius: 99px; box-shadow: 0 6px 0 var(--red-d), 0 10px 30px rgba(229, 57, 53, 0.45);
+  animation: tapPulse 1.2s ease-in-out infinite;
+}
+.tap-inner small { color: var(--muted); font-size: 14px; }
+@keyframes tapPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }

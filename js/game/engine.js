@@ -35,7 +35,12 @@
       this.cv.width = Math.round(w * dpr);
       this.cv.height = Math.round(h * dpr);
       this.dpr = dpr;
-      this.scale = Math.min(h / 640, w / 920);
+      // Fit the world to the screen: phones (portrait or landscape), tablets and PCs
+      const portrait = h > w * 1.1;
+      this.portrait = portrait;
+      if (portrait) this.scale = Math.min(w / 480, h / 720);
+      else this.scale = Math.min(h / 640, w / 920);
+      this.scale = Math.max(0.35, Math.min(this.scale, 2.2));
       this.viewW = w / this.scale;
       this.viewH = h / this.scale;
     },
@@ -344,7 +349,7 @@
     snapCamera() {
       const P = this.player;
       this.cam.x = P.x - this.viewW * 0.36;
-      this.cam.y = P.y + P.h - this.viewH * 0.66;
+      this.cam.y = P.y + P.h - this.viewH * (this.portrait ? 0.58 : 0.66);
       this.lookX = 0;
     },
     updateCamera(dt) {
@@ -352,7 +357,7 @@
       const ahead = P.facing * 70 + U.clamp(P.vx * 0.2, -120, 140);
       this.lookX = U.lerp(this.lookX || 0, ahead, Math.min(1, dt * 2.5));
       const tx = P.x - this.viewW * 0.36 + this.lookX;
-      const ty = P.y + P.h - this.viewH * 0.66;
+      const ty = P.y + P.h - this.viewH * (this.portrait ? 0.58 : 0.66);
       this.cam.x += (tx - this.cam.x) * Math.min(1, dt * 7);
       this.cam.y += (ty - this.cam.y) * Math.min(1, dt * (P.vy > 600 ? 8 : 4));
       this.cam.x = Math.max(this.cam.x, -200);

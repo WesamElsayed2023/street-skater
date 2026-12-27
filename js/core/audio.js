@@ -8,9 +8,10 @@
   // ---- Music themes: each chapter has its own mood/scale/rhythm ----
   const THEMES = {
     menu: {
-      bpm: 92, root: 57, scale: [0, 3, 5, 7, 10], chords: [0, 8, 3, 10],
-      lead: 'triangle', bass: 'triangle', seed: 3, density: 0.45,
-      kick: '1000000010000000', snare: '0000000000000000', hat: '0010001000100010', arp: true,
+      // start-screen theme: warm pads, arpeggio, melody and a light groove
+      bpm: 100, root: 57, scale: [0, 3, 5, 7, 10], chords: [0, 8, 3, 10],
+      lead: 'triangle', bass: 'triangle', seed: 5, density: 0.6, pad: true, bell: true,
+      kick: '1000001010000000', snare: '0000100000001000', hat: '0010001000100010', arp: true,
     },
     city: {
       bpm: 118, root: 57, scale: [0, 2, 3, 5, 7, 8, 10], chords: [0, 8, 3, 10],
@@ -235,6 +236,22 @@
         this.step++;
       }
     },
+    padChord(root, t, d, third) {
+      // soft sustained chord (minor triad + octave) with slow attack and release
+      const c = this.ctx;
+      [0, third || 3, 7, 12].forEach((iv, k) => {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = k === 3 ? 'sine' : 'triangle';
+        o.frequency.value = 440 * Math.pow(2, (root + iv - 69) / 12);
+        o.detune.value = (k - 1.5) * 6;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.03, t + d * 0.3);
+        g.gain.linearRampToValueAtTime(0.022, t + d * 0.8);
+        g.gain.linearRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(this.music);
+        o.start(t); o.stop(t + d + 0.05);
+      });
+    },
     note(m, t, d, wave, v) {
       const c = this.ctx;
       const o = c.createOscillator(),
@@ -255,6 +272,8 @@
       const bar = Math.floor(i / 16),
         b = i % 16;
       const chord = tr.chords[bar % tr.chords.length];
+      if (tr.pad && b === 0) this.padChord(tr.root - 12 + chord, t, dur * 16, chord === 0 || chord === 5 || chord === 7 ? 3 : 4);
+      if (tr.bell && b === 0 && bar % 2 === 1) this.note(tr.root + 24 + chord + 7, t, dur * 6, 'sine', 0.05);
       if (tr.bassP[b]) this.note(tr.root - 24 + chord, t, dur * tr.bassP[b] * 1.6, tr.bass, 0.2);
       const ln = tr.leadNotes[i];
       if (ln != null) this.note(tr.root + ln, t, dur * 1.9, tr.lead, tr.lead === 'square' || tr.lead === 'sawtooth' ? 0.045 : 0.09);
@@ -285,8 +304,17 @@
 
   // Browsers only allow audio after a user gesture
   const unlock = () => A.init();
-  window.addEventListener('pointerdown', unlock);
-  window.addEventListener('keydown', unlock);
+  ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'].forEach((ev) =>
+    window.addEventListener(ev, unlock, { capture: true, passive: true }));
+  // Try to start the music as soon as the game opens. Browsers that allow
+  // autoplay for this site will play right away; the others wait for the
+  // first tap (the start screen asks for it).
+  A.tryAutoStart = function () {
+    try { A.init(); } catch (_) {}
+    if (A.ctx && A.ctx.state !== 'running') A.ctx.resume().catch(() => {});
+    return new Promise((res) => setTimeout(() => res(!!A.ctx && A.ctx.state === 'running'), 350));
+  };
+  A.isRunning = () => !!A.ctx && A.ctx.state === 'running';
   document.addEventListener('visibilitychange', () => {
     if (!A.ctx) return;
     if (document.hidden) A.ctx.suspend();

@@ -28,6 +28,9 @@
       this.bindOverlays();
       this.applyTouch();
       window.addEventListener('resize', () => this.applyTouch());
+      window.addEventListener('orientationchange', () => setTimeout(() => { this.applyTouch(); PK.Game.resize(); }, 250));
+      // if the first tap is a real touch, make sure the buttons are on
+      window.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' && !this.sawTouch) { this.sawTouch = true; this.applyTouch(); } }, true);
       this.show('menu');
     },
 
@@ -308,10 +311,38 @@
       $('set-touch').value = s.touch;
       $('hud-sound').textContent = s.muted ? '🔇' : '🔊';
     },
+    isTouchDevice() {
+      const mq = (q) => window.matchMedia && window.matchMedia(q).matches;
+      const ua = navigator.userAgent || '';
+      // phones/tablets: touch is the main input. Touchscreen laptops/PCs: buttons
+      // appear only once the screen is actually touched.
+      const ipadOS = /Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+      return mq('(pointer: coarse)') || /Android|iPhone|iPad|iPod|Mobile|Tablet|Silk|Kindle/i.test(ua) || ipadOS || !!this.sawTouch;
+    },
     applyTouch() {
       const m = S.data.settings.touch;
-      const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-      document.body.classList.toggle('touch', m === 'on' || (m === 'auto' && (coarse || 'ontouchstart' in window)));
+      const on = m === 'on' || (m === 'auto' && this.isTouchDevice());
+      document.body.classList.toggle('touch', on);
+      // device class for sizing: phone / tablet / pc
+      const w = Math.min(window.innerWidth, window.innerHeight), W = Math.max(window.innerWidth, window.innerHeight);
+      const dev = on && w < 600 ? 'phone' : on && W <= 1400 ? 'tablet' : 'pc';
+      document.body.classList.remove('dev-phone', 'dev-tablet', 'dev-pc');
+      document.body.classList.add('dev-' + dev);
+      const fb = $('hud-full');
+      if (fb) fb.style.display = (document.fullscreenEnabled || document.webkitFullscreenEnabled) ? '' : 'none';
+    },
+    goFull(auto) {
+      const d = document, el = d.documentElement;
+      const isFull = d.fullscreenElement || d.webkitFullscreenElement;
+      try {
+        if (isFull && !auto) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+        if (isFull) return;
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (!req) return;
+        const p = req.call(el, { navigationUI: 'hide' });
+        const lock = () => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (_) {} };
+        if (p && p.then) p.then(lock).catch(() => {}); else lock();
+      } catch (_) {}
     },
     buildStats() {
       const st = S.data.stats;
@@ -351,7 +382,8 @@
       $('hud-level').textContent = 'المستوى ' + G.lv + ' · ' + G.L.name;
       $('hud-total').textContent = G.L.totalCoins;
       $('btn-interact').classList.toggle('dim', !G.vehicle);
-      $('btn-interact').textContent = G.vehicle ? { skate: '🛹', bike: '🚲', scooter: '🛴' }[G.vehicle.kind] : 'E';
+      $('btn-interact').innerHTML = (G.vehicle ? { skate: '🛹', bike: '🚲', scooter: '🛴' }[G.vehicle.kind] : '🛹') + '<em>ركوب</em>';
+      if (document.body.classList.contains('touch')) this.goFull(true);
       this.hideOverlays();
       this._hud = {};
       this.hud(G);
@@ -375,6 +407,7 @@
     },
     bindHud() {
       $('hud-pause').addEventListener('click', () => { PK.Audio.play('click'); this.pause(); });
+      $('hud-full').addEventListener('click', () => this.goFull(false));
       $('hud-sound').addEventListener('click', () => {
         S.data.settings.muted = !S.data.settings.muted;
         S.save(); PK.Audio.apply(); this.syncSettings();
