@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1b33">
+  <title>باركور ياسين 3D – مغامرة حول العالم</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="ui">
+    <!-- ================= MAIN MENU ================= -->
+    <section id="scr-menu" class="screen active">
+      <div class="menu-wrap">
+        <div class="menu-hero">
+          <canvas id="hero-canvas"></canvas>
+        </div>
+        <div class="menu-side">
+          <h1 class="logo"><span class="l1">باركور</span><span class="l2">ياسين</span></h1>
+          <p class="tagline">مغامرة القفز حول العالم</p>
+          <div class="coin-pill"><i class="coin-ico"></i><b class="coins-val">0</b></div>
+          <nav class="menu-buttons">
+            <button class="btn btn-primary big" data-go="play">▶ العب</button>
+            <button class="btn" data-go="chapters">🗺️ اختيار الفصل</button>
+            <button class="btn" data-go="shop">🛒 المتجر</button>
+            <button class="btn" data-go="wardrobe">👕 تخصيص الشخصية</button>
+            <div class="row2">
+              <button class="btn" data-go="settings">⚙️ الإعدادات</button>
+              <button class="btn" data-go="stats">📊 الإحصائيات</button>
+            </div>
+          </nav>
+          <div class="credit">فكرة وتصميم اللعبة: <b>ياسين وسام السيد</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= CHAPTERS ================= -->
+    <section id="scr-chapters" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="menu">→ رجوع</button>
+        <h2>اختر الفصل</h2>
+        <div class="coin-pill"><i class="coin-ico"></i><b class="coins-val">0</b></div>
+      </header>
+      <div id="chapter-grid" class="chapter-grid scroll"></div>
+    </section>
+
+    <!-- ================= LEVELS ================= -->
+    <section id="scr-levels" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="chapters">→ الفصول</button>
+        <h2 id="levels-title">المستويات</h2>
+        <div class="coin-pill"><i class="coin-ico"></i><b class="coins-val">0</b></div>
+      </header>
+      <div class="scroll levels-wrap">
+        <div class="levels-banner panel"><canvas id="levels-banner"></canvas><p id="levels-desc"></p></div>
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- ================= SHOP ================= -->
+    <section id="scr-shop" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="menu">→ رجوع</button>
+        <h2>🛒 المتجر</h2>
+        <div class="coin-pill"><i class="coin-ico"></i><b class="coins-val">0</b></div>
+      </header>
+      <div id="shop-body" class="store-body"></div>
+    </section>
+
+    <!-- ================= WARDROBE ================= -->
+    <section id="scr-wardrobe" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="menu">→ رجوع</button>
+        <h2>👕 تخصيص الشخصية</h2>
+        <div class="coin-pill"><i class="coin-ico"></i><b class="coins-val">0</b></div>
+      </header>
+      <div id="wardrobe-body" class="store-body"></div>
+    </section>
+
+    <!-- ================= SETTINGS ================= -->
+    <section id="scr-settings" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="menu">→ رجوع</button>
+        <h2>⚙️ الإعدادات</h2>
+        <span></span>
+      </header>
+      <div class="scroll center">
+        <div class="panel settings">
+          <label class="set-row"><span>🎵 الموسيقى</span><input type="range" id="set-music" min="0" max="100"><b id="set-music-v"></b></label>
+          <label class="set-row"><span>🔔 المؤثرات الصوتية</span><input type="range" id="set-sfx" min="0" max="100"><b id="set-sfx-v"></b></label>
+          <label class="set-row"><span>🔇 كتم كل الأصوات</span><input type="checkbox" id="set-mute" class="switch"></label>
+          <label class="set-row"><span>📳 اهتزاز الشاشة</span><input type="checkbox" id="set-shake" class="switch"></label>
+          <label class="set-row"><span>📱 أزرار اللمس</span>
+            <select id="set-touch"><option value="auto">تلقائي</option><option value="on">إظهار دائماً</option><option value="off">إخفاء</option></select>
+          </label>
+          <label class="set-row"><span>✨ جودة الرسوميات</span>
+            <select id="set-quality"><option value="auto">تلقائي</option><option value="high">عالية</option><option value="medium">متوسطة</option><option value="low">منخفضة</option></select>
+          </label>
+          <label class="set-row"><span>🎥 الكاميرا</span>
+            <select id="set-view"><option value="0">من خلف اللاعب</option><option value="1">من أمام اللاعب</option><option value="2">من الجانب</option></select>
+          </label>
+          <div class="keys">
+            <h4>⌨️ التحكم</h4>
+            <ul>
+              <li><kbd>W</kbd> / <kbd>↑</kbd> التقدم للأمام</li>
+              <li><kbd>S</kbd> / <kbd>↓</kbd> الرجوع للخلف</li>
+              <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> يسار ويمين</li>
+              <li><kbd>المسافة</kbd> قفز — مرتين لقفزة مزدوجة</li>
+              <li><kbd>C</kbd> / <kbd>X</kbd> انزلاق</li>
+              <li><kbd>Shift</kbd> ركض سريع</li>
+              <li><kbd>E</kbd> ركوب / نزول المركبة</li>
+              <li><kbd>Q</kbd> تغيير المركبة أثناء اللعب</li>
+              <li><kbd>V</kbd> تغيير الكاميرا — واسحب بالماوس لتنظر حولك</li>
+              <li><kbd>Esc</kbd> / <kbd>P</kbd> إيقاف مؤقت</li>
+              <li>التسلق: استمر بالتقدم نحو الجدار المخطط</li>
+            </ul>
+          </div>
+          <button class="btn danger" id="set-reset">🗑️ إعادة ضبط التقدم</button>
+          <p class="credit small">فكرة وتصميم اللعبة: <b>ياسين وسام السيد</b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= STATS ================= -->
+    <section id="scr-stats" class="screen">
+      <header class="top">
+        <button class="btn back" data-back="menu">→ رجوع</button>
+        <h2>📊 إحصائيات اللاعب</h2>
+        <span></span>
+      </header>
+      <div class="scroll">
+        <div id="stats-grid" class="stats-grid"></div>
+        <div id="stats-chapters" class="panel stats-chapters"></div>
+      </div>
+    </section>
+
+    <!-- ================= GAME (HUD) ================= -->
+    <section id="scr-game" class="screen"></section>
+  </div>
+
+  <!-- HUD -->
+  <div id="hud">
+    <div class="hud-right">
+      <div class="hud-ch"><b id="hud-chapter"></b><small id="hud-level"></small></div>
+    </div>
+    <div class="hud-mid">
+      <div class="prog"><div class="prog-fill" id="hud-prog"></div><span class="runner" id="hud-runner">🏃</span><span class="flag">🏁</span></div>
+      <small class="hud-time">⏱ <span id="hud-time">0:00.0</span></small>
+    </div>
+    <div class="hud-left">
+      <div class="coin-pill sm"><i class="coin-ico"></i><b id="hud-coins">0</b><small>/<span id="hud-total">0</span></small><em id="hud-x2"></em></div>
+      <button class="icon-btn" id="hud-full" title="ملء الشاشة">⛶</button>
+      <button class="icon-btn" id="hud-garage" title="تغيير المركبة (Q)">🛵</button>
+      <button class="icon-btn" id="hud-view" title="تغيير الكاميرا (V)">🎥</button>
+      <button class="icon-btn" id="hud-sound" title="الصوت">🔊</button>
+      <button class="icon-btn" id="hud-pause" title="إيقاف مؤقت">⏸</button>
+    </div>
+  </div>
+  <div id="level-intro" class="level-intro"></div>
+  <div class="rotate-hint">📱↻ أدر الجهاز أفقياً لتجربة أفضل</div>
+
+  <!-- Touch controls (dir=ltr so positions are physical) -->
+  <div id="tap-start" class="tap-start" role="button" tabindex="0" aria-label="اضغط للبدء">
+    <div class="tap-inner">
+      <h1 class="logo"><span class="l1">باركور</span><span class="l2">ياسين</span></h1>
+      <p class="tap-cta">👆 اضغط في أي مكان للبدء</p>
+      <small>🔊 شغّل الصوت لتسمع الموسيقى</small>
+    </div>
+  </div>
+
+  <div id="touch" dir="ltr">
+    <div class="pad-left" id="pad-move">
+      <div id="stick" aria-label="عصا الحركة"><i>▲</i><i>▶</i><i>▼</i><i>◀</i><b id="stick-knob"></b></div>
+    </div>
+    <div class="pad-right">
+      <div class="pad-col">
+        <button class="tbtn sm" data-act="interact" id="btn-interact" aria-label="ركوب">🛹<em>ركوب</em></button>
+        <button class="tbtn sm" data-act="sprint" aria-label="سرعة">⚡<em>سرعة</em></button>
+      </div>
+      <button class="tbtn" data-act="slide" aria-label="انزلاق">⤓<em>انزلاق</em></button>
+      <button class="tbtn big" data-act="jump" aria-label="قفز">⤒<em>قفز</em></button>
+    </div>
+  </div>
+
+  <!-- Overlays -->
+  <div class="overlay" id="ov-pause">
+    <div class="modal panel">
+      <h2>⏸ إيقاف مؤقت</h2>
+      <p id="pause-info"></p>
+      <button class="btn btn-primary" id="pause-resume">▶ متابعة</button>
+      <button class="btn" id="pause-garage">🛵 تغيير المركبة</button>
+      <button class="btn" id="pause-restart">↻ إعادة المستوى</button>
+      <button class="btn" id="pause-levels">🗺️ المستويات</button>
+      <button class="btn" id="pause-menu">🏠 القائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-garage">
+    <div class="modal panel">
+      <h2>🛵 مركباتي</h2>
+      <div class="garage-grid" id="garage-grid"></div>
+      <button class="btn btn-primary" id="garage-close">▶ متابعة</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-fail">
+    <div class="modal panel fail">
+      <h2>💥 سقطت!</h2>
+      <p id="fail-msg"></p>
+      <p id="fail-coins" class="saved-coins"></p>
+      <button class="btn btn-primary" id="fail-cp">🚩 المتابعة من نقطة الحفظ</button>
+      <button class="btn" id="fail-restart">↻ إعادة المستوى</button>
+      <button class="btn" id="fail-levels">🗺️ المستويات</button>
+      <small class="hint">اضغط المسافة أو Enter للمتابعة</small>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-complete">
+    <div class="modal panel complete">
+      <h2>🏆 اكتمل المستوى!</h2>
+      <div class="big-stars"><i></i><i></i><i></i></div>
+      <h3 id="cmp-label"></h3>
+      <div class="res-grid">
+        <div><small>العملات المجمعة</small><b id="cmp-coins"></b></div>
+        <div><small>وقت الإنجاز</small><b id="cmp-time"></b><small id="cmp-par"></small></div>
+        <div><small>المكافأة</small><b id="cmp-bonus"></b><small id="cmp-bonus-d"></small></div>
+        <div class="total"><small>المجموع المكتسب</small><b><i class="coin-ico"></i> <span id="cmp-total"></span></b></div>
+      </div>
+      <button class="btn btn-primary" id="cmp-next">المستوى التالي ◀</button>
+      <div class="row2">
+        <button class="btn" id="cmp-replay">↻ إعادة</button>
+        <button class="btn" id="cmp-levels">🗺️ المستويات</button>
+        <button class="btn" id="cmp-shop">🛒 المتجر</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-chapter">
+    <div class="modal panel unlock">
+      <small class="kicker">🎉 فصل جديد مفتوح!</small>
+      <canvas id="unlock-canvas"></canvas>
+      <h2 id="unlock-name"></h2>
+      <p id="unlock-sub"></p>
+      <button class="btn btn-primary big" id="unlock-go">ابدأ المغامرة ◀</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="ov-confirm">
+    <div class="modal panel">
+      <h2>⚠️ تأكيد</h2>
+      <p id="confirm-msg"></p>
+      <div class="row2">
+        <button class="btn danger" id="confirm-yes">نعم، احذف</button>
+        <button class="btn btn-primary" id="confirm-no">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- Core -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/input.js"></script>
+  <!-- Data -->
+  <script src="js/data/chapters.js"></script>
+  <script src="js/data/items.js"></script>
+  <script src="js/data/levels.js"></script>
+  <!-- Rendering -->
+  <script src="js/render/character.js"></script>
+  <script src="js/data/faces.js"></script>
+  <script src="js/render/vehicles.js"></script>
+  <script src="js/render/environment.js"></script>
+  <script src="js/render/icons.js"></script>
+  <script src="js/render/preview.js"></script>
+  <!-- 3D engine -->
+  <script src="js/vendor/three.min.js"></script>
+  <!-- Gameplay -->
+  <script src="js/game/levelBuilder.js"></script>
+  <script src="js/game/player.js"></script>
+  <script src="js/gfx/textures.js"></script>
+  <script src="js/gfx/post.js"></script>
+  <script src="js/gfx/hero.js"></script>
+  <script src="Character/Exports/character.glb.js"></script>
+  <script src="js/gfx/character3d.js"></script>
+  <script src="js/gfx/wind.js"></script>
+  <script src="js/gfx/forest.js"></script>
+  <script src="js/gfx/winter.js"></script>
+  <script src="js/gfx/world.js"></script>
+  <script src="js/gfx/nature.js"></script>
+  <script src="js/gfx/school.js"></script>
+  <script src="js/gfx/ocean.js"></script>
+  <script src="js/gfx/extras.js"></script>
+  <script src="js/gfx/stage.js"></script>
+  <script src="js/game/engine.js"></script>
+  <!-- UI -->
+  <script src="js/ui/ui.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

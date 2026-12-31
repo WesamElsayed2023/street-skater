@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yassin character viewer</title>
+<style>
+  :root { --bg:#141c33; --panel:#1c2747; --line:#33416b; --ink:#eef1fa; --dim:#a9b4d4; --red:#e5242b; }
+  * { box-sizing:border-box } body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 "Segoe UI",Tahoma,sans-serif; height:100dvh; display:grid; grid-template-columns:minmax(0,1fr) 320px; overflow:hidden }
+  #view { position:relative; min-width:0; min-height:0 } canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab } canvas:active { cursor:grabbing }
+  aside { background:var(--panel); border-left:1px solid var(--line); padding:16px; overflow:auto } h1 { font-size:18px; margin:0 0 2px } h2 { font-size:13px; margin:20px 0 8px; color:var(--dim); font-weight:600 }
+  p { margin:0; color:var(--dim) } .row { display:flex; flex-wrap:wrap; gap:6px }
+  button { font:inherit; color:var(--ink); background:#273459; border:1px solid var(--line); border-radius:6px; padding:7px 10px; cursor:pointer } button:hover { background:#32416d } button.on { background:var(--red); border-color:var(--red); font-weight:600 }
+  button:focus-visible, input:focus-visible { outline:2px solid #fff; outline-offset:1px } label { display:flex; align-items:center; gap:8px; padding:4px 0; cursor:pointer } label.s { display:grid; grid-template-columns:90px 1fr }
+  input[type=range] { width:100%; accent-color:var(--red) } input[type=checkbox] { width:17px; height:17px; accent-color:var(--red) } .two { display:grid; grid-template-columns:1fr 1fr; column-gap:10px }
+  .sw { width:32px; height:32px; padding:0; border-radius:50% } .sw.on { outline:3px solid #fff; outline-offset:2px }
+  #bar { position:absolute; left:16px; right:16px; bottom:14px; display:flex; gap:10px; align-items:center; background:#141c33cc; border:1px solid var(--line); border-radius:8px; padding:8px 10px } #bar input { flex:1; min-width:40px } #time { width:92px; text-align:right; font-variant-numeric:tabular-nums }
+  #msg { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:20px; color:var(--dim) }
+  @media (max-width:760px) { body { grid-template-columns:1fr; grid-template-rows:55dvh 1fr } aside { border-left:0; border-top:1px solid var(--line) } }
+</style>
+</head>
+<body>
+<main id="view"><canvas id="c" aria-label="3D view of the character"></canvas><div id="msg">Loading the character…</div>
+  <div id="bar"><button id="play">Pause</button><input id="seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position in the clip"><span id="time"></span></div></main>
+<aside>
+  <h1>Yassin</h1><p id="stats"></p>
+  <h2>Animation</h2><div class="row" id="clips"></div>
+  <label class="s">Speed <input id="speed" type="range" min="0.1" max="2" step="0.05" value="1"></label>
+  <h2>View</h2><div class="row" id="views"></div>
+  <label><input type="checkbox" id="spin"> Turn slowly</label>
+  <h2>Accessories</h2><div class="two" id="acc"></div>
+  <h2>Clothing</h2><div class="two" id="cloth"></div>
+  <h2>Outfit colour</h2><div class="row" id="looks"></div>
+  <h2>Expression</h2><div class="row" id="faces"></div><div id="keys"></div>
+  <h2>Inspect</h2><label><input type="checkbox" id="wire"> Wireframe</label><label><input type="checkbox" id="bones"> Skeleton</label>
+</aside>
+<script src="../../js/vendor/three.min.js"></script>
+<script>
+const T = THREE, $ = (i) => document.getElementById(i), R = new T.WebGLRenderer({ canvas: $('c'), antialias: true });
+R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1; R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setPixelRatio(Math.min(2, devicePixelRatio));
+const S = new T.Scene(); S.background = new T.Color('#1b2746'); S.fog = new T.Fog('#1b2746', 7, 16);
+const key = new T.DirectionalLight('#fff3e2', 2.6); key.position.set(1.6, 3.2, 3); key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.normalBias = .015; key.shadow.bias = -.0004; Object.assign(key.shadow.camera, { left: -1.6, right: 1.6, top: 2.4, bottom: -1.2, near: .5, far: 9 });
+const rim = new T.DirectionalLight('#7ab4ff', 2.4); rim.position.set(-2.5, 2.4, -3); S.add(key, rim, new T.HemisphereLight('#dfe8ff', '#4a4250', 1.5));
+{ const e = new T.Scene(); e.background = new T.Color('#59637f'); for (const [x, y, z, k] of [[3, 3, 2, 9], [-3, 2, -2, 6], [0, 4, 0, 6]]) { const m = new T.Mesh(new T.BoxGeometry(1.5, 1.5, 1.5), new T.MeshBasicMaterial({ color: new T.Color(k, k, k) })); m.position.set(x, y, z); e.add(m); } S.environment = new T.PMREMGenerator(R).fromScene(e, .04).texture; S.environmentIntensity = .5; }
+const floor = new T.Mesh(new T.CircleGeometry(12, 64), new T.MeshStandardMaterial({ color: '#25325a', roughness: .8 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; const grid = new T.GridHelper(8, 16, '#4a5c95', '#31406e'); grid.position.y = .002; S.add(floor, grid);
+const cam = new T.PerspectiveCamera(34, 1, .05, 40), orb = new T.OrbitControls(cam, $('c')); orb.target.set(0, .82, 0); orb.enableDamping = true; orb.minDistance = .45; orb.maxDistance = 7;
+let follow = 0; // how far the camera has risen with a jump
+const view = (yaw, y = .74, d = 3.7, up = .14) => { y += follow; orb.target.set(0, y, 0); cam.position.set(Math.sin(yaw) * d, y + up * d, Math.cos(yaw) * d); };
+const button = (box, text, fn) => { const b = document.createElement('button'); b.textContent = text; b.onclick = () => fn(b); $(box).append(b); return b; }, pick = (box, b) => [...$(box).children].forEach((x) => x.classList.toggle('on', x === b));
+for (const [n, ...a] of [['Front', 0], ['3/4 front', .7], ['Side', Math.PI / 2], ['3/4 back', 2.4], ['Back', Math.PI], ['Face', 0, 1.43, 1.15, .02], ['Shoes', .8, .16, 1.2, .3], ['Top', .01, .8, 3, 1.4]]) button('views', n, () => view(...a)); view(.45);
+const fit = () => { const r = $('view').getBoundingClientRect(); R.setSize(r.width, r.height, false); cam.aspect = r.width / r.height; cam.updateProjectionMatrix(); }; addEventListener('resize', fit); fit();
+const LOOKS = { Red: ['#d8161d', '#26262b'], Blue: ['#1552d4', '#26262b'], Green: ['#1f9a35', '#26262b'], Yellow: ['#eda80c', '#26262b'], Purple: ['#6b24b8', '#26262b'], White: ['#e8e8ec', '#a9a9b2'] }, TINT = ['Hoodie', 'PantsAccent', 'ShoeMain', 'Sole', 'GloveAccent', 'PackAccent', 'PhonesAccent'];
+let mixer, action, clips, playing = true, group, now;
+function setClip(c, b) { pick('clips', b); mixer.stopAllAction(); action = mixer.clipAction(c); action.reset().play(); now = c; const f = (c.userData || {}).face; if (f && window.setFace) setFace(f); playing = true; $('play').textContent = 'Pause'; }
+async function start(g) {
+  group = g.scene; S.add(group); mixer = new T.AnimationMixer(group); let tris = 0; const mats = {}, parts = {};
+  group.traverse((o) => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; tris += o.geometry.index.count / 3; mats[o.material.name] = o.material; let p = o; while (p && !(p.userData || {}).group) p = p.parent; if (p) parts[p.name] = p; });
+  let bones = 0; group.traverse((o) => { if (o.isBone) bones++; }); $('stats').textContent = `${tris.toLocaleString('en')} triangles, ${bones} joints, ${g.animations.length} clips`;
+  const face = group.getObjectByName('Face'), def = g.parser.json.extensions.KHR_materials_variants.variants, map = g.parser.json.meshes.find((m) => m.name === 'Face').primitives[0].extensions.KHR_materials_variants.mappings, fm = {};
+  for (const m of map) { const x = await g.parser.getDependency('material', m.material); x.vertexColors = true; fm[def[m.variants[0]].name] = x; }
+  const fb = {}; for (const n in fm) fb[n] = button('faces', n, () => setFace(n)); window.setFace = (n) => { face.material = fm[n]; fm[n].wireframe = $('wire').checked; pick('faces', fb[n]); }; setFace('Neutral');
+  for (const n in face.morphTargetDictionary) { const l = document.createElement('label'); l.className = 's'; l.append(n.replace(/[A-Z]/g, (c) => ' ' + c.toLowerCase())); const i = Object.assign(document.createElement('input'), { type: 'range', min: 0, max: 1, step: .01, value: 0 }); i.dataset.k = face.morphTargetDictionary[n]; l.append(i); $('keys').append(l); }
+  window.applyKeys = () => { for (const i of $('keys').querySelectorAll('input')) if (+i.value) face.morphTargetInfluences[i.dataset.k] = +i.value; };
+  const toggle = (box, n) => { const l = document.createElement('label'), i = Object.assign(document.createElement('input'), { type: 'checkbox', checked: true }); i.onchange = () => (parts[n].visible = i.checked); l.append(i, n); $(box).append(l); };
+  for (const n in parts) { const k = parts[n].userData.group; if (k === 'Accessories' || k === 'Props') toggle('acc', n); else if (k === 'Clothing') toggle('cloth', n); }
+  for (const n in LOOKS) { const b = button('looks', '', (b) => { pick('looks', b); for (const m of TINT) mats[m] && mats[m].color.set(LOOKS[n][0]); mats.Pants.color.set(LOOKS[n][1]); }); b.className = 'sw' + (n === 'Red' ? ' on' : ''); b.style.background = LOOKS[n][0]; b.title = n; b.setAttribute('aria-label', n + ' outfit'); }
+  const sk = new T.SkeletonHelper(group); sk.visible = false; sk.material.depthTest = false; S.add(sk); $('bones').onchange = (e) => (sk.visible = e.target.checked); $('wire').onchange = (e) => group.traverse((o) => { if (o.isMesh) o.material.wireframe = e.target.checked; });
+  clips = g.animations; g.parser.json.animations.forEach((a, i) => (clips[i].userData = a.extras || {})); clips.forEach((c, i) => { const b = button('clips', c.name, () => setClip(c, b)); if (!i) setClip(c, b); }); $('msg').remove(); window.READY = true;
+}
+$('play').onclick = () => { playing = !playing; $('play').textContent = playing ? 'Pause' : 'Play'; }; $('seek').oninput = (e) => { playing = false; $('play').textContent = 'Play'; action.time = e.target.value * now.duration * .9999; };
+const clock = new T.Clock();
+R.setAnimationLoop(() => {
+  const dt = Math.min(.05, clock.getDelta());
+  if (now) {
+    mixer.update(playing ? dt * $('speed').value : 0); applyKeys(); const k = action.time / now.duration, a = now.userData.arc; if (playing) $('seek').value = k; $('time').textContent = action.time.toFixed(2) + ' / ' + now.duration.toFixed(2) + ' s';
+    let y = 0; if (a) { const t = Math.min(1, Math.max(0, (k - a[0]) / (a[1] - a[0]))); y = 4 * t * (1 - t) * a[2]; } group.position.y = y; const dy = y * .7 - follow; follow += dy; orb.target.y += dy; cam.position.y += dy; if ($('spin').checked) group.rotation.y += dt * .6;
+  }
+  orb.update(); R.render(S, cam);
+});
+const loader = new T.GLTFLoader(), fail = (e) => ($('msg').textContent = 'The character could not be loaded: ' + (e.message || e));
+if (location.protocol.startsWith('http')) loader.load('../Exports/character.glb', start, undefined, fail);
+else { const s = document.createElement('script'); s.src = '../Exports/character.glb.js'; s.onerror = () => fail('Exports/character.glb.js is missing'); s.onload = () => loader.parse(Uint8Array.from(atob(YASSIN_GLB), (c) => c.charCodeAt(0)).buffer, '', start, fail); document.body.append(s); }
+</script>
+</body>
+</html>
